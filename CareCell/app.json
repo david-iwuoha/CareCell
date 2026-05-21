@@ -7,11 +7,17 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.davidiwuoha.CareCell",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo.png",
         "backgroundColor": "#ffffff"
       },
-      "permissions": ["INTERNET"]
+      "permissions": ["INTERNET"],
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyBEva0-R2x1kxPgrW_XAcI-JnnIvqu8TWo"
+        }
+      }
     },
     "plugins": [
       "expo-font",
@@ -19,10 +25,10 @@
         "expo-build-properties",
         {
           "android": {
-            "compileSdkVersion": 34,
-            "targetSdkVersion": 34,
-            "buildToolsVersion": "34.0.0",
-            "kotlinVersion": "1.9.24"
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "buildToolsVersion": "35.0.0",
+            "kotlinVersion": "2.0.0"
           }
         }
       ]

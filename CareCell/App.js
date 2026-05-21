@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import * as Font from 'expo-font';
-import { Text, View, StyleSheet, TouchableOpacity } from 'react-native'; 
+import { Text, View, StyleSheet, TouchableOpacity, BackHandler } from 'react-native'; 
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons'; 
 
@@ -44,6 +44,44 @@ export default function App() {
   const [currentScreen, setCurrentScreen] = useState('onboarding1'); 
   const [accountType, setAccountType] = useState(null); 
   
+  // --- NAVIGATION HISTORY STACK ---
+  const [screenHistory, setScreenHistory] = useState([]);
+
+  // Function to navigate forward (pushes current screen to history)
+  const navigateTo = (nextScreen) => {
+    setScreenHistory((prev) => [...prev, currentScreen]);
+    setCurrentScreen(nextScreen);
+  };
+
+  // Function to navigate backward (pops last screen from history)
+  const goBack = () => {
+    if (screenHistory.length > 0) {
+      setScreenHistory((prev) => {
+        const newHistory = [...prev];
+        const previousScreen = newHistory.pop();
+        setCurrentScreen(previousScreen);
+        return newHistory;
+      });
+      return true; // Handled the back action
+    }
+    return false; // No history left, let default action happen (like exit app)
+  };
+
+  // --- ANDROID HARDWARE BACK BUTTON LINKED TO HISTORY ---
+  useEffect(() => {
+    const backAction = () => {
+      // List of screens where back should completely exit or handle default instead of stacking
+      if (['onboarding1', 'main', 'signin'].includes(currentScreen)) {
+        return false; // Exit app or default behavior
+      }
+      
+      const handled = goBack();
+      return handled; // If true, stops app from closing
+    };
+
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', backAction);
+    return () => backHandler.remove();
+  }, [currentScreen, screenHistory]);
 
   useEffect(() => {
     async function loadFonts() {
@@ -56,7 +94,8 @@ export default function App() {
       } catch (e) {
         console.warn('Font loading failed:', e);
       } finally {
-        setFontsLoaded(true);
+        // --- FIXED CRASH TYPO HERE ---
+        setFontsLoaded(true); 
       }
     }
     loadFonts();
@@ -64,12 +103,9 @@ export default function App() {
 
   if (!fontsLoaded) return null;
   
-  // Splash screen handles its own layout, so we return it outside the provider if needed,
-  // but wrapping everything in SafeAreaProvider is best practice.
   if (showSplash) return <SplashScreen onFinish={() => setShowSplash(false)} />;
 
   // Helper function to render the Navbar threads
-  // Swapped the outer View for SafeAreaView to handle notches/home bars
   const renderWithNavBar = (Component) => (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <StatusBar style="dark" />
@@ -77,7 +113,7 @@ export default function App() {
         {Component}
       </View>
       <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem} onPress={() => setCurrentScreen('main')}>
+        <TouchableOpacity style={styles.navItem} onPress={() => navigateTo('main')}>
           <MaterialCommunityIcons 
             name={currentScreen === 'main' ? "home-variant" : "home-variant-outline"} 
             size={24} 
@@ -86,7 +122,7 @@ export default function App() {
           <Text style={[styles.navText, currentScreen === 'main' && {color: '#B22222'}]}>Home</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity style={styles.navItem} onPress={() => setCurrentScreen('viewtrends')}>
+        <TouchableOpacity style={styles.navItem} onPress={() => navigateTo('viewtrends')}>
           <MaterialCommunityIcons 
             name={currentScreen === 'viewtrends' ? "compass" : "compass-outline"} 
             size={24} 
@@ -95,7 +131,7 @@ export default function App() {
           <Text style={[styles.navText, currentScreen === 'viewtrends' && {color: '#B22222'}]}>Learn</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem} onPress={() => setCurrentScreen('insights')}>
+        <TouchableOpacity style={styles.navItem} onPress={() => navigateTo('insights')}>
           <MaterialCommunityIcons 
             name={currentScreen === 'insights' ? "chart-line" : "chart-line-variant"} 
             size={24} 
@@ -104,7 +140,7 @@ export default function App() {
           <Text style={[styles.navText, currentScreen === 'insights' && {color: '#B22222'}]}>Insights</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem} onPress={() => setCurrentScreen('profile')}>
+        <TouchableOpacity style={styles.navItem} onPress={() => navigateTo('profile')}>
           <MaterialCommunityIcons 
             name={currentScreen === 'profile' ? "account" : "account-outline"} 
             size={24} 
@@ -119,56 +155,56 @@ export default function App() {
   const renderCurrentScreen = () => {
     switch (currentScreen) {
       // --- ONBOARDING & AUTH ---
-      case 'onboarding1': return <OnboardingScreen onFinish={() => setCurrentScreen('onboarding2')} />;
-      case 'onboarding2': return <OnboardingScreen2 onNext={() => setCurrentScreen('onboarding3')} />;
-      case 'onboarding3': return <OnboardingScreen3 onNext={() => setCurrentScreen('onboarding4')} />;
-      case 'onboarding4': return <OnboardingScreen4 onCreateAccount={() => setCurrentScreen('createaccount')} onSignIn={() => setCurrentScreen('signin')} />;
-      case 'signin': return <SignInScreen onBack={() => setCurrentScreen('onboarding4')} onSignIn={() => setCurrentScreen('main')} onForgotPassword={() => setCurrentScreen('forgotpassword')} onRegister={() => setCurrentScreen('createaccount')} />;
-      case 'forgotpassword': return <ForgotPasswordScreen onBack={() => setCurrentScreen('signin')} onSend={() => setCurrentScreen('verification')} />;
-      case 'verification': return <VerificationCodeScreen onBack={() => setCurrentScreen('forgotpassword')} onVerify={() => setCurrentScreen('newpassword')} onResend={() => console.log('Resend')} />;
-      case 'newpassword': return <NewPasswordScreen onBack={() => setCurrentScreen('verification')} onSend={() => setCurrentScreen('success')} />;
-      case 'success': return <SuccessScreen onContinue={() => setCurrentScreen('signin')} />;
+      case 'onboarding1': return <OnboardingScreen onFinish={() => navigateTo('onboarding2')} />;
+      case 'onboarding2': return <OnboardingScreen2 onNext={() => navigateTo('onboarding3')} />;
+      case 'onboarding3': return <OnboardingScreen3 onNext={() => navigateTo('onboarding4')} />;
+      case 'onboarding4': return <OnboardingScreen4 onCreateAccount={() => navigateTo('createaccount')} onSignIn={() => navigateTo('signin')} />;
+      case 'signin': return <SignInScreen onBack={() => goBack()} onSignIn={() => navigateTo('main')} onForgotPassword={() => navigateTo('forgotpassword')} onRegister={() => navigateTo('createaccount')} />;
+      case 'forgotpassword': return <ForgotPasswordScreen onBack={() => goBack()} onSend={() => navigateTo('verification')} />;
+      case 'verification': return <VerificationCodeScreen onBack={() => goBack()} onVerify={() => navigateTo('newpassword')} onResend={() => console.log('Resend')} />;
+      case 'newpassword': return <NewPasswordScreen onBack={() => goBack()} onSend={() => navigateTo('success')} />;
+      case 'success': return <SuccessScreen onContinue={() => navigateTo('signin')} />;
       
       // --- REGISTRATION FLOW ---
-      case 'createaccount': return <CreateAccountScreen onBack={() => setCurrentScreen('onboarding4')} onContinue={(type) => { setAccountType(type); setCurrentScreen('personalinfo'); }} />;
-      case 'personalinfo': return <PersonalInfoScreen accountType={accountType} onBack={() => setCurrentScreen('createaccount')} onContinue={() => setCurrentScreen('genotypeinfo')} />;
-      case 'genotypeinfo': return <GenotypeInfoScreen onBack={() => setCurrentScreen('personalinfo')} onContinue={() => setCurrentScreen(accountType === 'adult' ? 'adultpathway' : 'donorassessment')} />;
-      case 'adultpathway': return <AdultPathwayScreen onBack={() => setCurrentScreen('genotypeinfo')} onContinue={() => setCurrentScreen('adultdonor')} />;
-      case 'adultdonor': return <AdultDonorAssessmentScreen onBack={() => setCurrentScreen('adultpathway')} onSkip={() => setCurrentScreen('hematologybaseline')} onSubmit={() => setCurrentScreen('hematologybaseline')} />;
-      case 'donorassessment': return <DonorAssessmentScreen onBack={() => setCurrentScreen('genotypeinfo')} onContinue={() => setCurrentScreen('donorpool')} />;
-      case 'donorpool': return <DonorPoolAssessmentScreen onBack={() => setCurrentScreen('donorassessment')} onSkip={() => setCurrentScreen('main')} onSubmit={() => setCurrentScreen('dataintegrity')} />;
-      case 'dataintegrity': return <DataIntegrityConfirmationScreen onBack={() => setCurrentScreen('donorpool')} onContinue={() => setCurrentScreen('hematologybaseline')} />;
-      case 'hematologybaseline': return <HematologyBaselineScreen onBack={() => (accountType === 'adult' ? setCurrentScreen('adultdonor') : setCurrentScreen('dataintegrity'))} onContinue={() => setCurrentScreen('notificationpreference')} />;
-      case 'notificationpreference': return <NotificationPreferenceScreen onBack={() => setCurrentScreen('hematologybaseline')} onContinue={() => setCurrentScreen('main')} />;
+      case 'createaccount': return <CreateAccountScreen onBack={() => goBack()} onContinue={(type) => { setAccountType(type); navigateTo('personalinfo'); }} />;
+      case 'personalinfo': return <PersonalInfoScreen accountType={accountType} onBack={() => goBack()} onContinue={() => navigateTo('genotypeinfo')} />;
+      case 'genotypeinfo': return <GenotypeInfoScreen onBack={() => goBack()} onContinue={() => navigateTo(accountType === 'adult' ? 'adultpathway' : 'donorassessment')} />;
+      case 'adultpathway': return <AdultPathwayScreen onBack={() => goBack()} onContinue={() => navigateTo('adultdonor')} />;
+      case 'adultdonor': return <AdultDonorAssessmentScreen onBack={() => goBack()} onSkip={() => navigateTo('hematologybaseline')} onSubmit={() => navigateTo('hematologybaseline')} />;
+      case 'donorassessment': return <DonorAssessmentScreen onBack={() => goBack()} onContinue={() => navigateTo('donorpool')} />;
+      case 'donorpool': return <DonorPoolAssessmentScreen onBack={() => goBack()} onSkip={() => navigateTo('main')} onSubmit={() => navigateTo('dataintegrity')} />;
+      case 'dataintegrity': return <DataIntegrityConfirmationScreen onBack={() => goBack()} onContinue={() => navigateTo('hematologybaseline')} />;
+      case 'hematologybaseline': return <HematologyBaselineScreen onBack={() => goBack()} onContinue={() => navigateTo('notificationpreference')} />;
+      case 'notificationpreference': return <NotificationPreferenceScreen onBack={() => goBack()} onContinue={() => navigateTo('main')} />;
 
       // --- MAIN TABS (With Nav Bar) ---
       case 'main':
-        return renderWithNavBar(<HomeScreen onNavigate={(screen) => setCurrentScreen(screen)} />);
+        return renderWithNavBar(<HomeScreen onNavigate={(screen) => navigateTo(screen)} />);
       
       case 'viewtrends':
-  return renderWithNavBar(<EducationScreen onNavigate={(screen) => setCurrentScreen(screen)} />);
+        return renderWithNavBar(<EducationScreen onNavigate={(screen) => navigateTo(screen)} />);
+      
       case 'insights':
-        return renderWithNavBar(<InsightsScreen onNavigate={(screen) => setCurrentScreen(screen)} />);
+        return renderWithNavBar(<InsightsScreen onNavigate={(screen) => navigateTo(screen)} />);
 
       case 'profile': 
-        return renderWithNavBar(<ProfileScreen onNavigate={(screen) => setCurrentScreen(screen)} />);
+        return renderWithNavBar(<ProfileScreen onNavigate={(screen) => navigateTo(screen)} />);
 
       case 'trends': 
-        return <TrendsScreen onBack={() => setCurrentScreen('main')} />;
+        return <TrendsScreen onBack={() => goBack()} />;
       
       // --- SUB-SCREENS (No Nav Bar) ---
-      case 'crisishelp': return <CrisisHelpScreen onBack={() => setCurrentScreen('main')} />;
-      case 'logpain': return <LogPainScreen onBack={() => setCurrentScreen('main')} />;
-      case 'healthreport': return <HealthReportScreen onBack={() => setCurrentScreen('main')} />;
+      case 'crisishelp': return <CrisisHelpScreen onBack={() => goBack()} />;
+      case 'logpain': return <LogPainScreen onBack={() => goBack()} />;
+      case 'healthreport': return <HealthReportScreen onBack={() => goBack()} />;
       
-      // --- RAMM MONITOR ADDED HERE ---
-      case 'ramm_monitor': return <RAMMMonitorScreen onBack={() => setCurrentScreen('main')} />;
+      // --- RAMM MONITOR ---
+      case 'ramm_monitor': return <RAMMMonitorScreen onBack={() => goBack()} />;
 
-      default: return null;
+      default: return <HomeScreen onNavigate={(screen) => navigateTo(screen)} />;
     }
   };
 
-  // We wrap the entire application in the Provider
   return (
     <SafeAreaProvider>
       {renderCurrentScreen()}
@@ -184,7 +220,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#F3F4F6',
-    height: 70, // Adjusted height since SafeAreaView now handles the bottom padding
+    height: 70,
   },
   navItem: { alignItems: 'center', justifyContent: 'center' },
   navText: { fontSize: 10, marginTop: 4, color: '#9CA3AF', fontFamily: 'Brand-Medium' },

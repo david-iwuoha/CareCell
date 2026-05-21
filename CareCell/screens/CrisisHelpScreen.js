@@ -44,7 +44,7 @@ const CrisisHelpScreen = ({ onBack }) => {
            </View>
            
            <MapView
-             provider={PROVIDER_GOOGLE}
+             provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
              style={styles.map}
              initialRegion={region}
              customMapStyle={mapStyle} 
